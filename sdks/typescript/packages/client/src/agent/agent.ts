@@ -103,7 +103,7 @@ export abstract class AbstractAgent {
             result = params.result;
           },
         },
-        ...this.subscribers,
+        ...(this.subscribers ?? []),
         subscriber ?? {},
       ];
 
@@ -183,7 +183,7 @@ export abstract class AbstractAgent {
             result = params.result;
           },
         },
-        ...this.subscribers,
+        ...(this.subscribers ?? []),
         subscriber ?? {},
       ];
 
@@ -434,8 +434,9 @@ export abstract class AbstractAgent {
     cloned.state = structuredClone_(this.state);
     cloned.debug = this.debug;
     cloned.isRunning = this.isRunning;
-    cloned.subscribers = [...this.subscribers];
-    cloned.middlewares = [...this.middlewares];
+    // Defensive check: ensure subscribers is iterable (fixes beta bug)
+    cloned.subscribers = [...(this.subscribers ?? [])];
+    cloned.middlewares = [...(this.middlewares ?? [])];
 
     return cloned;
   }
@@ -445,9 +446,11 @@ export abstract class AbstractAgent {
     this.messages.push(message);
 
     // Notify subscribers sequentially in the background
+    // Defensive check: ensure subscribers is iterable (fixes beta bug)
+    const subscribers = this.subscribers ?? [];
     (async () => {
       // Fire onNewMessage sequentially
-      for (const subscriber of this.subscribers) {
+      for (const subscriber of subscribers) {
         await subscriber.onNewMessage?.({
           message,
           messages: this.messages,
@@ -459,7 +462,7 @@ export abstract class AbstractAgent {
       // Fire onNewToolCall if the message is from assistant and contains tool calls
       if (message.role === "assistant" && message.toolCalls) {
         for (const toolCall of message.toolCalls) {
-          for (const subscriber of this.subscribers) {
+          for (const subscriber of subscribers) {
             await subscriber.onNewToolCall?.({
               toolCall,
               messages: this.messages,
@@ -471,7 +474,7 @@ export abstract class AbstractAgent {
       }
 
       // Fire onMessagesChanged sequentially
-      for (const subscriber of this.subscribers) {
+      for (const subscriber of subscribers) {
         await subscriber.onMessagesChanged?.({
           messages: this.messages,
           state: this.state,
@@ -486,11 +489,13 @@ export abstract class AbstractAgent {
     this.messages.push(...messages);
 
     // Notify subscribers sequentially in the background
+    // Defensive check: ensure subscribers is iterable (fixes beta bug)
+    const subscribers = this.subscribers ?? [];
     (async () => {
       // Fire onNewMessage and onNewToolCall for each message sequentially
       for (const message of messages) {
         // Fire onNewMessage sequentially
-        for (const subscriber of this.subscribers) {
+        for (const subscriber of subscribers) {
           await subscriber.onNewMessage?.({
             message,
             messages: this.messages,
@@ -502,7 +507,7 @@ export abstract class AbstractAgent {
         // Fire onNewToolCall if the message is from assistant and contains tool calls
         if (message.role === "assistant" && message.toolCalls) {
           for (const toolCall of message.toolCalls) {
-            for (const subscriber of this.subscribers) {
+            for (const subscriber of subscribers) {
               await subscriber.onNewToolCall?.({
                 toolCall,
                 messages: this.messages,
@@ -515,7 +520,7 @@ export abstract class AbstractAgent {
       }
 
       // Fire onMessagesChanged once at the end sequentially
-      for (const subscriber of this.subscribers) {
+      for (const subscriber of subscribers) {
         await subscriber.onMessagesChanged?.({
           messages: this.messages,
           state: this.state,
@@ -530,9 +535,11 @@ export abstract class AbstractAgent {
     this.messages = structuredClone_(messages);
 
     // Notify subscribers sequentially in the background
+    // Defensive check: ensure subscribers is iterable (fixes beta bug)
+    const subscribers = this.subscribers ?? [];
     (async () => {
       // Fire onMessagesChanged sequentially
-      for (const subscriber of this.subscribers) {
+      for (const subscriber of subscribers) {
         await subscriber.onMessagesChanged?.({
           messages: this.messages,
           state: this.state,
@@ -547,9 +554,11 @@ export abstract class AbstractAgent {
     this.state = structuredClone_(state);
 
     // Notify subscribers sequentially in the background
+    // Defensive check: ensure subscribers is iterable (fixes beta bug)
+    const subscribers = this.subscribers ?? [];
     (async () => {
       // Fire onStateChanged sequentially
-      for (const subscriber of this.subscribers) {
+      for (const subscriber of subscribers) {
         await subscriber.onStateChanged?.({
           messages: this.messages,
           state: this.state,
